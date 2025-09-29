@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Tic Tac Toe — Smart AI</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .cell {
+      width: 100px;
+      height: 100px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center h-screen bg-gray-900 text-white">
+
+  <h1 class="text-4xl font-bold mb-6">Tic Tac Toe</h1>
+
+  <div id="board" class="grid grid-cols-3 gap-2"></div>
+
+  <div id="info" class="mt-6 text-xl"></div>
+
+  <div class="mt-6 flex gap-4">
+    <button id="resetBtn" class="px-4 py-2 bg-red-500 hover:bg-red-600 rounded-lg">Reset Game</button>
+    <button id="modeBtn" class="px-4 py-2 bg-blue-500 hover:bg-blue-600 rounded-lg">Play vs Computer</button>
+  </div>
+
+  <script>
+    const boardElement = document.getElementById("board");
+    const info = document.getElementById("info");
+    const resetBtn = document.getElementById("resetBtn");
+    const modeBtn = document.getElementById("modeBtn");
+
+    let board = Array(9).fill(null);
+    let currentPlayer = "X";
+    let gameActive = true;
+    let vsComputer = false;
+
+    const winningCombinations = [
+      [0, 1, 2],
+      [3, 4, 5],
+      [6, 7, 8],
+      [0, 3, 6],
+      [1, 4, 7],
+      [2, 5, 8],
+      [0, 4, 8],
+      [2, 4, 6]
+    ];
+
+    function createBoard() {
+      boardElement.innerHTML = "";
+      board.forEach((cell, index) => {
+        const cellEl = document.createElement("div");
+        cellEl.classList.add("cell", "bg-gray-800", "hover:bg-gray-700", "rounded-lg");
+        cellEl.dataset.index = index;
+        cellEl.textContent = cell;
+        cellEl.addEventListener("click", handleCellClick);
+        boardElement.appendChild(cellEl);
+      });
+    }
+
+    function handleCellClick(e) {
+      const index = e.target.dataset.index;
+      if (!board[index] && gameActive) {
+        board[index] = currentPlayer;
+        createBoard();
+        checkResult();
+        if (gameActive) switchPlayer();
+
+        if (vsComputer && currentPlayer === "O" && gameActive) {
+          setTimeout(computerMove, 300);
+        }
+      }
+    }
+
+    function switchPlayer() {
+      currentPlayer = currentPlayer === "X" ? "O" : "X";
+      info.textContent = `Player ${currentPlayer}'s turn`;
+    }
+
+    function checkResult() {
+      let winner = null;
+      winningCombinations.forEach(combo => {
+        const [a, b, c] = combo;
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          winner = board[a];
+        }
+      });
+
+      if (winner) {
+        info.textContent = `Player ${winner} wins! 🎉`;
+        gameActive = false;
+      } else if (!board.includes(null)) {
+        info.textContent = "It's a tie! 🤝";
+        gameActive = false;
+      }
+    }
+
+    function resetGame() {
+      board = Array(9).fill(null);
+      currentPlayer = "X";
+      gameActive = true;
+      info.textContent = `Player ${currentPlayer}'s turn`;
+      createBoard();
+    }
+
+    function computerMove() {
+      const bestMove = minimax(board, "O").index;
+      board[bestMove] = "O";
+      createBoard();
+      checkResult();
+      if (gameActive) switchPlayer();
+    }
+
+    function minimax(newBoard, player) {
+      const availSpots = newBoard.map((v, i) => v === null ? i : null).filter(v => v !== null);
+
+      if (checkWin(newBoard, "X")) return { score: -10 };
+      if (checkWin(newBoard, "O")) return { score: 10 };
+      if (availSpots.length === 0) return { score: 0 };
+
+      const moves = [];
+      availSpots.forEach(i => {
+        const move = {};
+        move.index = i;
+        newBoard[i] = player;
+
+        if (player === "O") {
+          const result = minimax(newBoard, "X");
+          move.score = result.score;
+        } else {
+          const result = minimax(newBoard, "O");
+          move.score = result.score;
+        }
+
+        newBoard[i] = null;
+        moves.push(move);
+      });
+
+      let bestMove;
+      if (player === "O") {
+        let bestScore = -Infinity;
+        moves.forEach(m => { if (m.score > bestScore) { bestScore = m.score; bestMove = m; } });
+      } else {
+        let bestScore = Infinity;
+        moves.forEach(m => { if (m.score < bestScore) { bestScore = m.score; bestMove = m; } });
+      }
+
+      return bestMove;
+    }
+
+    function checkWin(b, player) {
+      return winningCombinations.some(combo => combo.every(i => b[i] === player));
+    }
+
+    resetBtn.addEventListener("click", resetGame);
+    modeBtn.addEventListener("click", () => {
+      vsComputer = !vsComputer;
+      modeBtn.textContent = vsComputer ? "Play vs Player" : "Play vs Computer";
+      resetGame();
+    });
+
+    info.textContent = `Player ${currentPlayer}'s turn`;
+    createBoard();
+  </script>
+</body>
+</html>
